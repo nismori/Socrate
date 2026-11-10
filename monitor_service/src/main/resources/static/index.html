@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Moniteur des philosophes</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
+        h1 { margin-bottom: .25rem; }
+        #statut { color: #888; font-size: .9rem; margin-bottom: 1.5rem; }
+        #etats { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+        .carte { border-radius: 8px; padding: 1rem 1.5rem; min-width: 180px; color: #fff; }
+        .carte .nom { font-weight: bold; font-size: 1.1rem; }
+        .carte .action { font-size: 1.4rem; margin: .3rem 0; }
+        .carte .horloge { font-size: .85rem; opacity: .85; }
+        .PENSER { background: #3b6fd6; }
+        .MANGER_ATTENTE { background: #e08a1e; }
+        .MANGER { background: #2e9e4f; }
+        table { border-collapse: collapse; width: 100%; max-width: 700px; }
+        th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid #ddd; }
+        td.badge span { color: #fff; padding: .15rem .6rem; border-radius: 4px; font-size: .9rem; }
+    </style>
+</head>
+<body>
+<h1>Moniteur des philosophes</h1>
+<div id="statut">Connexion…</div>
+
+<h2>État actuel</h2>
+<div id="etats"></div>
+
+<h2>Historique (ordre de Lamport)</h2>
+<table>
+    <thead><tr><th>Horloge</th><th>Philosophe</th><th>Action</th></tr></thead>
+    <tbody id="historique"></tbody>
+</table>
+
+<script>
+    const LIBELLES = {
+        PENSER: "Pense",
+        MANGER_ATTENTE: "Attend pour manger",
+        MANGER: "Mange"
+    };
+
+    function element(tag, texte, classe) {
+        const el = document.createElement(tag);
+        if (texte !== undefined) el.textContent = texte;
+        if (classe) el.className = classe;
+        return el;
+    }
+
+    function afficherEtats(evenements) {
+        const dernier = new Map();
+        for (const e of evenements) {
+            const actuel = dernier.get(e.philosophe);
+            if (!actuel || e.horloge > actuel.horloge) dernier.set(e.philosophe, e);
+        }
+        const conteneur = document.getElementById("etats");
+        conteneur.replaceChildren();
+        [...dernier.values()]
+            .sort((a, b) => a.philosophe.localeCompare(b.philosophe))
+            .forEach(e => {
+                const carte = element("div", undefined, "carte " + e.type);
+                carte.append(
+                    element("div", e.philosophe, "nom"),
+                    element("div", LIBELLES[e.type], "action"),
+                    element("div", "horloge " + e.horloge, "horloge"));
+                conteneur.append(carte);
+            });
+    }
+
+    function afficherHistorique(evenements) {
+        const corps = document.getElementById("historique");
+        corps.replaceChildren();
+        for (const e of evenements) {
+            const ligne = element("tr");
+            const badge = element("td", undefined, "badge");
+            badge.append(element("span", LIBELLES[e.type], e.type));
+            ligne.append(element("td", e.horloge), element("td", e.philosophe), badge);
+            corps.append(ligne);
+        }
+    }
+
+    async function rafraichir() {
+        const reponse = await fetch("/evenements");
+        const evenements = await reponse.json();
+        afficherEtats(evenements);
+        afficherHistorique(evenements);
+    }
+
+    const source = new EventSource("/evenements/flux");
+    const statut = document.getElementById("statut");
+    source.onopen = () => { statut.textContent = "Connecté, mise à jour en direct"; rafraichir(); };
+    source.onerror = () => { statut.textContent = "Connexion perdue, reconnexion…"; };
+    source.addEventListener("evenement", rafraichir);
+</script>
+</body>
+</html>
