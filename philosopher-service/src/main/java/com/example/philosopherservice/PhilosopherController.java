@@ -18,7 +18,7 @@ public class PhilosopherController {
     }
 
     @GetMapping("/")
-    public String redirect(){
+    public String redirect() {
         return "redirect:/penser";
     }
 
