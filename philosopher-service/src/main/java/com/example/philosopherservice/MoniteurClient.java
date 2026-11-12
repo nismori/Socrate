@@ -16,9 +16,7 @@ public class MoniteurClient {
     private final HorlogeLogique horloge;
     private final String nomPhilosophe;
 
-    public MoniteurClient(HorlogeLogique horloge,
-                          @Value("${monitor.url}") String monitorUrl,
-                          @Value("${philosophe.nom}") String nomPhilosophe) {
+    public MoniteurClient(HorlogeLogique horloge, @Value("${monitor.url}") String monitorUrl, @Value("${philosophe.nom}") String nomPhilosophe) {
         this.restClient = RestClient.create(monitorUrl);
         this.horloge = horloge;
         this.nomPhilosophe = nomPhilosophe;
