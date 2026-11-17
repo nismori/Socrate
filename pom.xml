@@ -19,7 +19,7 @@
 
     <modules>
         <module>philosopher-service</module>
-        <module>monitor_service</module>
+        <module>monitor-service</module>
     </modules>
 
     <properties>
