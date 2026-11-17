@@ -1,7 +1,5 @@
 const LIBELLES = {
-    PENSER: "Pense",
-    MANGER_ATTENTE: "Attend pour manger",
-    MANGER: "Mange"
+    PENSER: "Pense", MANGER_ATTENTE: "Attend pour manger", MANGER: "Mange"
 };
 
 function element(tag, texte, classe) {
@@ -23,10 +21,7 @@ function afficherEtats(evenements) {
         .sort((a, b) => a.philosophe.localeCompare(b.philosophe))
         .forEach(e => {
             const carte = element("div", undefined, "carte " + e.type);
-            carte.append(
-                element("div", e.philosophe, "nom"),
-                element("div", LIBELLES[e.type], "action"),
-                element("div", "horloge " + e.horloge, "horloge"));
+            carte.append(element("div", e.philosophe, "nom"), element("div", LIBELLES[e.type], "action"), element("div", "horloge " + e.horloge, "horloge"));
             conteneur.append(carte);
         });
 }
@@ -52,6 +47,11 @@ async function rafraichir() {
 
 const source = new EventSource("/evenements/flux");
 const statut = document.getElementById("statut");
-source.onopen = () => { statut.textContent = "Connecté, mise à jour en direct"; rafraichir(); };
-source.onerror = () => { statut.textContent = "Connexion perdue, reconnexion…"; };
+source.onopen = () => {
+    statut.textContent = "Connecté, mise à jour en direct";
+    rafraichir();
+};
+source.onerror = () => {
+    statut.textContent = "Connexion perdue, reconnexion…";
+};
 source.addEventListener("evenement", rafraichir);

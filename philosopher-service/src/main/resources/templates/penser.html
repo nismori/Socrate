@@ -6,7 +6,8 @@
 </head>
 <body>
 <h1>Le philosophe pense...</h1>
-<p>Il aura faim dans <span id="compteur" th:text="${delai}" th:data-destination="@{/manger_attente}">n</span> seconde(s).</p>
+<p>Il aura faim dans <span id="compteur" th:text="${delai}" th:data-destination="@{/manger_attente}">n</span>
+    seconde(s).</p>
 <script>
     const compteur = document.getElementById("compteur");
     const destination = compteur.dataset.destination;

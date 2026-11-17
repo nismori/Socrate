@@ -1,0 +1,75 @@
+body {
+    font-family: system-ui, sans-serif;
+    margin: 2rem;
+    color: #222;
+}
+
+h1 {
+    margin-bottom: .25rem;
+}
+
+#statut {
+    color: #888;
+    font-size: .9rem;
+    margin-bottom: 1.5rem;
+}
+
+#etats {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+}
+
+.carte {
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    min-width: 180px;
+    color: #fff;
+}
+
+.carte .nom {
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.carte .action {
+    font-size: 1.4rem;
+    margin: .3rem 0;
+}
+
+.carte .horloge {
+    font-size: .85rem;
+    opacity: .85;
+}
+
+.PENSER {
+    background: #3b6fd6;
+}
+
+.MANGER_ATTENTE {
+    background: #e08a1e;
+}
+
+.MANGER {
+    background: #2e9e4f;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 700px;
+}
+
+th, td {
+    text-align: left;
+    padding: .4rem .8rem;
+    border-bottom: 1px solid #ddd;
+}
+
+td.badge span {
+    color: #fff;
+    padding: .15rem .6rem;
+    border-radius: 4px;
+    font-size: .9rem;
+}
