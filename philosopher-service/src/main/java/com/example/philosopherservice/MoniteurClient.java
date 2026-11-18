@@ -12,14 +12,16 @@ public class MoniteurClient {
 
     private static final Logger log = LoggerFactory.getLogger(MoniteurClient.class);
 
-    private final RestClient restClient;
+    private final RestClient monitor;
     private final HorlogeLogique horloge;
     private final String nomPhilosophe;
+    private final RestClient supervisor;
 
     public MoniteurClient(HorlogeLogique horloge,
                           @Value("${monitor.url}") String monitorUrl,
-                          @Value("${philosophe.nom}") String nomPhilosophe) {
-        this.restClient = RestClient.create(monitorUrl);
+                          @Value("${philosophe.nom}") String nomPhilosophe,  @Value ("${supervisor.url}") String supervisorUrl) {
+        this.monitor = RestClient.create(monitorUrl);
+        this.supervisor = RestClient.create(supervisorUrl);
         this.horloge = horloge;
         this.nomPhilosophe = nomPhilosophe;
     }
@@ -27,9 +29,13 @@ public class MoniteurClient {
     public void signaler(TypeEvenement type) {
         Evenement evenement = new Evenement(nomPhilosophe, type, horloge.tick());
         try {
-            restClient.post().uri("/evenements").body(evenement).retrieve().toBodilessEntity();
+            monitor.post().uri("/evenements").body(evenement).retrieve().toBodilessEntity();
         } catch (RestClientException e) {
             log.warn("Moniteur injoignable, événement perdu : {}", evenement, e);
         }
+    }
+
+    public RestClient getSupervisor() {
+        return supervisor;
     }
 }
