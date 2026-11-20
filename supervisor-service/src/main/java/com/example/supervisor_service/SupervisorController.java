@@ -1,16 +1,14 @@
 package com.example.supervisor_service;
 
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
 @RestController
 public class SupervisorController {
     private int nb_forks = 2;
 
-    @PostMapping("/take-fork")
+    @GetMapping("/take-fork")
     public synchronized boolean takeFork() {
         if (nb_forks > 0) {
             nb_forks--;
@@ -20,7 +18,8 @@ public class SupervisorController {
     }
 
     @PostMapping("/return-fork")
-    public synchronized void returnFork(int nb) {
+    public synchronized void returnFork(@RequestBody int nb) {
+        System.out.println("=== RETURN FORK ENDPOINT WAS CALLED ===");
         nb_forks += nb;
     }
 

@@ -5,7 +5,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.client.RestClient;
 
+
 import java.util.concurrent.ThreadLocalRandom;
+
 
 @Controller
 public class PhilosopherController {
@@ -15,6 +17,8 @@ public class PhilosopherController {
     private final MoniteurClient moniteur;
 
     private int nb_forks = 0;
+
+    private TypeEvenement state;
 
     public PhilosopherController(MoniteurClient moniteur) {
         this.moniteur = moniteur;
@@ -37,6 +41,7 @@ public class PhilosopherController {
     @GetMapping("/manger_attente")
     public String mangerAttente(Model model) {
         int time = 1;
+        System.out.println("=== TEST ENDPOINT WAS CALLED ===");
         while (nb_forks < 2) {
             System.out.println(time);
             Boolean gotFork = moniteur.getSupervisor().get().uri("/take-fork").retrieve().body(Boolean.class);
@@ -54,13 +59,15 @@ public class PhilosopherController {
 
     @GetMapping("/manger")
     public String manger(Model model) {
-        moniteur.signaler(TypeEvenement.MANGER);
+        System.out.println("=== MANGER ENDPOINT WAS CALLED ===");
+
         int delai = ThreadLocalRandom.current().nextInt(DELAI_MIN_SECONDES, DELAI_MAX_SECONDES);
         model.addAttribute("delai", delai);
-        this.moniteur.getSupervisor().post().uri("/return-fork").body(2);
+        System.out.println("=== MANGER ===");
+        this.moniteur.signaler(TypeEvenement.MANGER);
+        this.moniteur.getSupervisor().post().uri("/return-fork").body(2).retrieve().body(Void.class);
         this.nb_forks = 0;
         return "manger";
     }
-
 
 }

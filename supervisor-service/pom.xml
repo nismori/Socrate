@@ -9,7 +9,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.example</groupId>
-    <artifactId>supervisor_service</artifactId>
+    <artifactId>supervisor-service</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>supervisor_service</name>
     <description>supervisor_service</description>

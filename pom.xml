@@ -20,7 +20,7 @@
     <modules>
         <module>philosopher-service</module>
         <module>monitor-service</module>
-        <module>supervisor_service</module>
+        <module>supervisor-service</module>
     </modules>
 
     <properties>
