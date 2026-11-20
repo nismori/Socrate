@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Moniteur des philosophes</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/moniteur.js" defer></script>
+</head>
+<body>
+<h1>Moniteur des philosophes</h1>
+<div id="statut">Connexion…</div>
+
+<h2>État actuel</h2>
+<div id="etats"></div>
+
+<h2>Historique (ordre de Lamport)</h2>
+<table>
+    <thead>
+    <tr>
+        <th>Horloge</th>
+        <th>Philosophe</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+    <tbody id="historique"></tbody>
+</table>
+</body>
+</html>

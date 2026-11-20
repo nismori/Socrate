@@ -13,6 +13,7 @@ public class HistoriqueService {
     private static final Comparator<Evenement> ORDRE_LAMPORT =
             Comparator.comparingLong(Evenement::horloge).thenComparing(Evenement::philosophe);
 
+    // CopyOnWriteArrayList est une liste conçue pour supporter le cas d'écritures simultanées
     private final List<Evenement> evenements = new CopyOnWriteArrayList<>();
 
     public void ajouter(Evenement evenement) {
