@@ -35,7 +35,20 @@ public class MoniteurClient {
         }
     }
 
-    public RestClient getSupervisor() {
-        return supervisor;
+    public boolean prendreFourchette() {
+        try {
+            return Boolean.TRUE.equals(supervisor.get().uri("/take-fork").retrieve().body(Boolean.class));
+        } catch (RestClientException e) {
+            log.warn("Superviseur injoignable (take-fork)", e);
+            return false;
+        }
+    }
+
+    public void rendreFourchettes(int nb) {
+        try {
+            supervisor.post().uri("/return-fork").body(nb).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            log.warn("Superviseur injoignable (return-fork)", e);
+        }
     }
 }

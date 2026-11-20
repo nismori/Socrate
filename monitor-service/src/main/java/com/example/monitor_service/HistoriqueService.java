@@ -21,6 +21,6 @@ public class HistoriqueService {
     }
 
     public List<Evenement> historique() {
-        return evenements.stream().sorted(ORDRE_LAMPORT).toList();
+        return evenements.stream().sorted(ORDRE_LAMPORT).toList().reversed();
     }
 }
