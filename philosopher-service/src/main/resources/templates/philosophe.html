@@ -9,21 +9,29 @@
 <p id="detail"></p>
 <script>
     const TEXTES = {
-        PENSER:         { titre: "Le philosophe pense...",
-                          detail: d => `Il aura faim dans ${d} seconde(s).` },
-        MANGER_ATTENTE: { titre: "Le philosophe a faim et attend de pouvoir manger...",
-                          detail: () => "En attente de deux fourchettes." },
-        MANGER:         { titre: "Le philosophe mange...",
-                          detail: d => `Il recommencera à penser dans ${d} seconde(s).` }
+        PENSER: {
+            titre: "Le philosophe pense...",
+            detail: d => `Il aura faim dans ${d} seconde(s).`
+        },
+        MANGER_ATTENTE: {
+            titre: "Le philosophe a faim et attend de pouvoir manger...",
+            detail: () => "En attente de deux fourchettes."
+        },
+        MANGER: {
+            titre: "Le philosophe mange...",
+            detail: d => `Il recommencera à penser dans ${d} seconde(s).`
+        }
     };
 
     async function rafraichir() {
         try {
-            const { type, delai } = await (await fetch("/etat")).json();
+            const {type, delai} = await (await fetch("/etat")).json();
             document.getElementById("titre").textContent = TEXTES[type].titre;
             document.getElementById("detail").textContent = TEXTES[type].detail(delai);
-        } catch (e) { /* service indisponible, on réessaie au prochain tick */ }
+        } catch (e) { /* service indisponible, on réessaie au prochain tick */
+        }
     }
+
     rafraichir();
     setInterval(rafraichir, 1000);
 </script>

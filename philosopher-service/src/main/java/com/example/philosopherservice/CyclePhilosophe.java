@@ -12,7 +12,8 @@ public class CyclePhilosophe {
     private static final int DELAI_MIN_SECONDES = 5;
     private static final int DELAI_MAX_SECONDES = 10;
 
-    private record Instantane(TypeEvenement type, long finMs) {}
+    private record Instantane(TypeEvenement type, long finMs) {
+    }
 
     private final MoniteurClient moniteur;
     private volatile Instantane courant = new Instantane(TypeEvenement.PENSER, 0);
