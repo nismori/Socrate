@@ -1,4 +1,4 @@
 package com.example.philosopherservice;
 
-public record EtatDto(Etat etat, long delai) {
+public record EtatDto(TypeEvenement type, long delai) {
 }
