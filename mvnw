@@ -32,6 +32,13 @@
 set -euf
 [ "${MVNW_VERBOSE-}" != debug ] || set -x
 
+# Use the repository JDK 27 installation when no JAVA_HOME is explicitly configured.
+if [ -z "${JAVA_HOME-}" ] && [ -x "/home/cytech/.jdks/jdk-27/bin/java" ]; then
+  JAVA_HOME="/home/cytech/.jdks/jdk-27"
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
 # OS specific support.
 native_path() { printf %s\\n "$1"; }
 case "$(uname)" in

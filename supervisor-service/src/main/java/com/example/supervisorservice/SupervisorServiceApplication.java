@@ -1,4 +1,4 @@
-package com.example.supervisor_service;
+package com.example.supervisorservice;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

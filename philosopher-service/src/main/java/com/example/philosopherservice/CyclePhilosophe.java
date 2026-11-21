@@ -23,6 +23,7 @@ public class CyclePhilosophe {
         this.moniteur = moniteur;
     }
 
+
     @EventListener(ApplicationReadyEvent.class)
     public void demarrer() {
         thread = new Thread(this::boucle, "cycle-philosophe");
@@ -49,16 +50,20 @@ public class CyclePhilosophe {
                 Thread.sleep(duree);
 
                 entrer(TypeEvenement.MANGER_ATTENTE, 0);
-                int fourchettes = 0;
-                while (fourchettes < 2) {
-                    if (moniteur.prendreFourchette()) fourchettes++;
-                    else Thread.sleep(1000);
+                boolean manger = false;
+                while (!manger && !Thread.currentThread().isInterrupted()) {
+                    if (moniteur.prendreFourchette()) {
+                        manger = true;
+                    } else {
+                        System.out.println("Philosopher is waiting to take forks...");
+                        Thread.sleep(1000);
+                    }
                 }
 
                 duree = dureeAleatoireMs();
                 entrer(TypeEvenement.MANGER, duree);
                 Thread.sleep(duree);
-                moniteur.rendreFourchettes(2);
+                moniteur.rendreFourchettes();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -70,7 +75,7 @@ public class CyclePhilosophe {
         moniteur.signaler(type);
     }
 
-    private long dureeAleatoireMs() {
+    long dureeAleatoireMs() {
         return ThreadLocalRandom.current().nextInt(DELAI_MIN_SECONDES, DELAI_MAX_SECONDES) * 1000L;
     }
 }

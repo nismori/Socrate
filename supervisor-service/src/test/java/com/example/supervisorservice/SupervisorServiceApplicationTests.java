@@ -1,4 +1,4 @@
-package com.example.supervisor_service;
+package com.example.supervisorservice;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

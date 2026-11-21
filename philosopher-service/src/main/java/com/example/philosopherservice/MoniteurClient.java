@@ -16,6 +16,7 @@ public class MoniteurClient {
     private final HorlogeLogique horloge;
     private final String nomPhilosophe;
     private final RestClient supervisor;
+    private final int id;
 
     public MoniteurClient(HorlogeLogique horloge,
                           @Value("${monitor.url}") String monitorUrl,
@@ -24,6 +25,12 @@ public class MoniteurClient {
         this.supervisor = RestClient.create(supervisorUrl);
         this.horloge = horloge;
         this.nomPhilosophe = nomPhilosophe;
+        try {
+            this.id = supervisor.post().uri("/register").retrieve().body(Integer.class);
+        } catch (RestClientException e) {
+            log.error("Erreur lors de l'enregistrement du philosophe", e);
+            throw new RuntimeException("Erreur lors de l'enregistrement du philosophe", e);
+        }
     }
 
     public void signaler(TypeEvenement type) {
@@ -37,16 +44,30 @@ public class MoniteurClient {
 
     public boolean prendreFourchette() {
         try {
-            return Boolean.TRUE.equals(supervisor.get().uri("/take-fork").retrieve().body(Boolean.class));
+            System.out.println("Philosopher " + id + " is trying to take forks...");
+            return Boolean.TRUE.equals(supervisor.post()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/take-forks")
+                            .queryParam("philosopher_id", id)
+                            .build())
+                    .retrieve()
+                    .body(Boolean.class));
         } catch (RestClientException e) {
             log.warn("Superviseur injoignable (take-fork)", e);
             return false;
         }
     }
 
-    public void rendreFourchettes(int nb) {
+    public void rendreFourchettes() {
         try {
-            supervisor.post().uri("/return-fork").body(nb).retrieve().toBodilessEntity();
+            System.out.println("Philosopher " + id + " is returning forks...");
+            supervisor.post()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/return-forks")
+                            .queryParam("philosopher_id", id)
+                            .build())
+                    .retrieve()
+                    .toBodilessEntity();
         } catch (RestClientException e) {
             log.warn("Superviseur injoignable (return-fork)", e);
         }
