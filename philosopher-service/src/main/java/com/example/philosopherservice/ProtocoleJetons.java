@@ -42,6 +42,7 @@ public class ProtocoleJetons {
     private final Map<Integer, Demande> demandes = new HashMap<>(); // id -> demande mémorisée
     private final Map<Integer, Long> liberees = new HashMap<>();    // id -> horloge dernière libération
     private Demande maDemande;                                      // null = pas faim
+    private boolean mange;                                          // [P5]
 
     // jetons non livrés (réessai au point 9)
     private final ConcurrentLinkedQueue<Transfert> enAttente = new ConcurrentLinkedQueue<>();
@@ -92,6 +93,40 @@ public class ProtocoleJetons {
         return d;
     }
 
+    // [P5] bloque jusqu'aux 2 jetons, retransmet si trop long (point 9)
+    public void attendreFourchettes() throws InterruptedException {
+        while (true) {
+            Demande d;
+            synchronized (verrou) {
+                d = maDemande;
+                long fin = System.currentTimeMillis() + delaiRetransmissionMs;
+                while (!aMesDeuxJetons() && System.currentTimeMillis() < fin) {
+                    verrou.wait(Math.max(1, fin - System.currentTimeMillis()));
+                }
+                if (aMesDeuxJetons()) {
+                    mange = true;
+                    log.info("[H={}] P{} MANGE F{} F{}", horloge.valeur(), id, d.f1(), d.f2());
+                    return;
+                }
+            }
+            log.info("[H={}] P{} RETRANSMET sa demande", horloge.valeur(), id);
+            pairs.diffuserDemande(d); // même horloge -> même priorité
+        }
+    }
+
+    // [P5] fin du repas
+    public void liberer() {
+        Demande d;
+        synchronized (verrou) {
+            mange = false;
+            d = maDemande;
+            maDemande = null;
+        }
+        log.info("[H={}] P{} LIBERE F{} F{}", horloge.tick(), id, d.f1(), d.f2());
+        pairs.diffuserLiberation(d);
+        distribuer();
+    }
+
     // ---------- réception ----------
 
     public void recevoirDemande(Demande d) {
@@ -106,6 +141,19 @@ public class ProtocoleJetons {
             demandes.put(d.id(), d);
         }
         log.info("[H={}] P{} MEMORISE demande P{} (H={})", horloge.valeur(), id, d.id(), d.horloge());
+        distribuer();
+    }
+
+    // [P5] l'autre a fini -> on oublie sa demande
+    public void recevoirLiberation(Demande d) {
+        horloge.recevoir(d.horloge());
+        synchronized (verrou) {
+            liberees.merge(d.id(), d.horloge(), Math::max);
+            Demande connue = demandes.get(d.id());
+            if (connue != null && connue.horloge() <= d.horloge()) {
+                demandes.remove(d.id());
+            }
+        }
         distribuer();
     }
 
@@ -131,6 +179,9 @@ public class ProtocoleJetons {
         List<Transfert> aEnvoyer = new ArrayList<>();
         synchronized (verrou) {
             for (Integer f : new ArrayList<>(jetons)) {
+                if (mange && maDemande.concerne(f)) { // [P5]
+                    continue; // en train de manger avec
+                }
                 Optional<Demande> meilleure = candidats(f).stream().min(PRIORITE);
                 if (meilleure.isEmpty() || meilleure.get().id() == id) {
                     continue; // personne, ou moi
@@ -169,5 +220,10 @@ public class ProtocoleJetons {
             log.warn("P{} echec envoi F{} a P{}", id, t.jeton().fourchette(), t.destinataire());
             enAttente.add(t);
         }
+    }
+
+    // [P5]
+    private boolean aMesDeuxJetons() {
+        return maDemande != null && jetons.contains(maDemande.f1()) && jetons.contains(maDemande.f2());
     }
 }

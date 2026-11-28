@@ -21,6 +21,12 @@ public class ProtocoleController {
         protocole.recevoirDemande(demande);
     }
 
+    // [P5]
+    @PostMapping("/liberation")
+    public void liberation(@RequestBody Demande demande) {
+        protocole.recevoirLiberation(demande);
+    }
+
     @PostMapping("/jeton")
     public void jeton(@RequestBody Jeton jeton) {
         protocole.recevoirJeton(jeton);

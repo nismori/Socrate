@@ -16,11 +16,13 @@ public class CyclePhilosophe {
     }
 
     private final MoniteurClient moniteur;
+    private final ProtocoleJetons protocole; // [P5]
     private volatile Instantane courant = new Instantane(TypeEvenement.PENSER, 0);
     private Thread thread;
 
-    public CyclePhilosophe(MoniteurClient moniteur) {
+    public CyclePhilosophe(MoniteurClient moniteur, ProtocoleJetons protocole) {
         this.moniteur = moniteur;
+        this.protocole = protocole; // [P5]
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -49,16 +51,13 @@ public class CyclePhilosophe {
                 Thread.sleep(duree);
 
                 entrer(TypeEvenement.MANGER_ATTENTE, 0);
-                int fourchettes = 0;
-                while (fourchettes < 2) {
-                    if (moniteur.prendreFourchette()) fourchettes++;
-                    else Thread.sleep(1000);
-                }
+                protocole.demander();            // [P5] diffuse la demande horodatée
+                protocole.attendreFourchettes(); // [P5] bloque jusqu'aux 2 jetons
 
                 duree = dureeAleatoireMs();
                 entrer(TypeEvenement.MANGER, duree);
                 Thread.sleep(duree);
-                moniteur.rendreFourchettes(2);
+                protocole.liberer();             // [P5] fait circuler les jetons
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
