@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,7 +45,7 @@ public class ProtocoleJetons {
     private Demande maDemande;                                      // null = pas faim
     private boolean mange;                                          // [P5]
 
-    // jetons non livrés (réessai au point 9)
+    // jetons non livrés (réessai périodique)
     private final ConcurrentLinkedQueue<Transfert> enAttente = new ConcurrentLinkedQueue<>();
 
     public ProtocoleJetons(@Value("${philosophe.id}") int id,
@@ -221,7 +222,17 @@ public class ProtocoleJetons {
             enAttente.add(t);
         }
     }
-
+    // [P9] réessai : même jeton, même version
+    @Scheduled(fixedDelayString = "${philosophe.retransmission-ms:5000}")
+    public void retransmettreJetons() {
+        int nb = enAttente.size();
+        for (int i = 0; i < nb; i++) {
+            Transfert t = enAttente.poll();
+            if (t != null) {
+                envoyer(t);
+            }
+        }
+    }
     // [P5]
     private boolean aMesDeuxJetons() {
         return maDemande != null && jetons.contains(maDemande.f1()) && jetons.contains(maDemande.f2());
