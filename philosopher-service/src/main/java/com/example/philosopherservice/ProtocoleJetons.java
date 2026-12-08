@@ -117,9 +117,13 @@ public class ProtocoleJetons {
 
     public Demande demander() {
         int[] f = choisirFourchettes();
+        return demander(f[0], f[1]);
+    }
+
+    public Demande demander(int f1, int f2) {
         Demande d;
         synchronized (verrou) {
-            d = new Demande(id, session, horloge.tick(), f[0], f[1]);
+            d = new Demande(id, session, horloge.tick(), f1, f2);
             maDemande = d;
         }
         log.info("[H={}] P{} DEMANDE F{} F{}", d.horloge(), id, d.f1(), d.f2());
