@@ -24,7 +24,7 @@ public class CyclePhilosophe {
     private final SuperviseurClient superviseur;
     private final String mode;   // gate | naif | paire | jetons
     private final int id;
-    private final int n;
+    private final PairsClient pairs;
     private volatile Instantane courant = new Instantane(TypeEvenement.DONE, 0);
     private Thread thread;
 
@@ -33,7 +33,7 @@ public class CyclePhilosophe {
                            @Value("${philosophe.mode:jetons}") String mode,
                            @Value("${philosophe.id}") int id) {
         this.moniteur = moniteur; this.protocole = protocole; this.superviseur = superviseur;
-        this.mode = mode; this.id = id; this.n = pairs.nombre();
+        this.mode = mode; this.id = id; this.pairs = pairs;
         if (!Set.of("gate", "naif", "paire", "jetons").contains(mode))
             throw new IllegalArgumentException("philosophe.mode doit valoir gate, naif, paire ou jetons : " + mode);
         log.info("P{} demarre en mode {}", id, mode);
@@ -78,7 +78,7 @@ public class CyclePhilosophe {
     }
 
     private void obtenirFourchettes() throws InterruptedException {
-        int gauche = id, droite = (id + 1) % n;
+        int gauche = id, droite = (id + 1) % pairs.nombre();
         switch (mode) {
             case "gate" -> { }                                   // partie 1 : rien à partager
             case "naif" -> {                                     // partie 2 : peut s'interbloquer
@@ -109,7 +109,7 @@ public class CyclePhilosophe {
     private void rendreFourchettes() {
         switch (mode) {
             case "gate" -> { }
-            case "naif" -> { superviseur.liberer(id); superviseur.liberer((id + 1) % n); }
+            case "naif" -> { superviseur.liberer(id); superviseur.liberer((id + 1) % pairs.nombre()); }
             case "paire" -> moniteur.rendreFourchettes();
             default -> protocole.liberer();
         }

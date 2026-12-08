@@ -15,6 +15,8 @@ import java.util.Optional;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 // Exclusion mutuelle distribuée par jetons (partie 3.3)
 @Component
@@ -31,7 +33,6 @@ public class ProtocoleJetons {
     }
 
     private final int id;
-    private final int n;
     private final long session = System.currentTimeMillis();
     private final long delaiRetransmissionMs;
     private final HorlogeLogique horloge;
@@ -49,25 +50,21 @@ public class ProtocoleJetons {
 
     // jetons non livrés (réessai périodique)
     private final ConcurrentLinkedQueue<Transfert> enAttente = new ConcurrentLinkedQueue<>();
+    private final java.util.concurrent.ExecutorService envois = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     public ProtocoleJetons(@Value("${philosophe.id}") int id,
                            @Value("${philosophe.retransmission-ms:5000}") long delaiRetransmissionMs,
                            HorlogeLogique horloge,
                            PairsClient pairs) {
         this.id = id;
-        this.n = pairs.nombre();
         this.delaiRetransmissionMs = delaiRetransmissionMs;
         this.horloge = horloge;
         this.pairs = pairs;
-
-        if (n < 2) {
-            throw new IllegalStateException("Il faut au moins 2 philosophes");
-        }
     }
     public void initialiser() {
         long versionMax = 0, horlogeMax = 0;
         boolean ailleurs = false;
-        for (int pair = 0; pair < n; pair++) {
+        for (int pair = 0; pair < pairs.nombre(); pair++) {
             if (pair == id) continue;
             Optional<EtatJeton> e = pairs.interrogerJeton(pair, id);
             if (e.isPresent()) {
@@ -105,8 +102,8 @@ public class ProtocoleJetons {
 
     // 2 fourchettes distinctes au hasard, triées
     int[] choisirFourchettes() {
-        int a = ThreadLocalRandom.current().nextInt(n);
-        int b = ThreadLocalRandom.current().nextInt(n - 1);
+        int a = ThreadLocalRandom.current().nextInt(pairs.nombre());
+        int b = ThreadLocalRandom.current().nextInt(pairs.nombre()- 1);
         if (b >= a) {
             b++;
         }
@@ -127,7 +124,7 @@ public class ProtocoleJetons {
             maDemande = d;
         }
         log.info("[H={}] P{} DEMANDE F{} F{}", d.horloge(), id, d.f1(), d.f2());
-        pairs.diffuserDemande(d);
+        envois.execute(() -> pairs.diffuserDemande(d));
         distribuer();
         return d;
     }
@@ -149,8 +146,8 @@ public class ProtocoleJetons {
                 }
             }
             log.info("[H={}] P{} RETRANSMET sa demande", horloge.valeur(), id);
-            pairs.diffuserDemande(d); // même horloge -> même priorité
-        }
+            envois.execute(() -> pairs.diffuserDemande(d)); // même horloge -> même priorité
+            }
     }
 
     // [P5] fin du repas
@@ -162,7 +159,7 @@ public class ProtocoleJetons {
             maDemande = null;
         }
         log.info("[H={}] P{} LIBERE F{} F{}", horloge.tick(), id, d.f1(), d.f2());
-        pairs.diffuserLiberation(d);
+        envois.execute(() -> pairs.diffuserLiberation(d));
         distribuer();
     }
 
@@ -235,8 +232,7 @@ public class ProtocoleJetons {
             }
         }
         for (Transfert t : aEnvoyer) {
-            envoyer(t);
-        }
+            envois.execute(() -> envoyer(t));        }
     }
 
     // demandes en cours (moi compris) qui veulent f
@@ -269,7 +265,7 @@ public class ProtocoleJetons {
         for (int i = 0; i < nb; i++) {
             Transfert t = enAttente.poll();
             if (t != null) {
-                envoyer(t);
+                envois.execute(() -> envoyer(t));
             }
         }
     }

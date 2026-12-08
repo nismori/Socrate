@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.scheduling.annotation.Scheduled;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 // Envoi des messages HTTP aux autres philosophes
 @Component
@@ -20,7 +22,8 @@ public class PairsClient {
     private static final Logger log = LoggerFactory.getLogger(PairsClient.class);
 
     private final int id;
-    private final List<RestClient> pairs = new ArrayList<>(); // pairs.get(i) -> Pi
+    private final List<RestClient> pairs = new CopyOnWriteArrayList<>();
+    private final SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
 
     public PairsClient(@Value("${philosophe.id}") int id,
                        @Value("${philosophe.pairs}") List<String> urls,
@@ -28,13 +31,13 @@ public class PairsClient {
         this.id = id;
 
         // timeout : un pair en panne ne bloque pas
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
 
         for (String url : urls) {
             pairs.add(RestClient.builder().baseUrl(url.trim()).requestFactory(factory).build());
         }
+        while (pairs.size() <= id) { pairs.add(client(pairs.size())); }
     }
 
     // N (moi compris)
@@ -79,6 +82,22 @@ public class PairsClient {
                     .uri("/protocole/jeton/{f}", fourchette).retrieve().body(EtatJeton.class));
         } catch (RestClientException e) {
             return Optional.empty();
+        }
+    }
+    private RestClient client(int i) {
+        return RestClient.builder().baseUrl("http://localhost:" + (8082 + i)).requestFactory(factory).build();
+    }
+
+    @Scheduled(fixedDelay = 2000)
+    public void chercherNouveaux() {
+        while (true) {
+            try {
+                client(pairs.size()).get().uri("/etat").retrieve().toBodilessEntity();
+                log.info("Nouveau philosophe P{} ajouté", pairs.size());
+                pairs.add(client(pairs.size()));
+            } catch (RestClientException e) {
+                return;
+            }
         }
     }
 }
