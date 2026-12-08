@@ -43,15 +43,15 @@ h1 {
     opacity: .85;
 }
 
-.PENSER {
+.DONE {
     background: #3b6fd6;
 }
 
-.MANGER_ATTENTE {
+.HUNGRY {
     background: #e08a1e;
 }
 
-.MANGER {
+.EATING {
     background: #2e9e4f;
 }
 

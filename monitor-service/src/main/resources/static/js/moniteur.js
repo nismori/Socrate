@@ -1,5 +1,5 @@
 const LIBELLES = {
-    PENSER: "Pense", MANGER_ATTENTE: "Attend pour manger", MANGER: "Mange"
+    DONE: "Pense", HUNGRY: "Attend pour manger", EATING: "Mange"
 };
 
 function element(tag, texte, classe) {
