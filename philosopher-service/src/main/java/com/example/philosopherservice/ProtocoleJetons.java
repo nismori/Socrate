@@ -32,6 +32,7 @@ public class ProtocoleJetons {
 
     private final int id;
     private final int n;
+    private final long session = System.currentTimeMillis();
     private final long delaiRetransmissionMs;
     private final HorlogeLogique horloge;
     private final PairsClient pairs;
@@ -42,6 +43,7 @@ public class ProtocoleJetons {
     private final Map<Integer, Long> versions = new HashMap<>();    // fourchette -> dernière version vue
     private final Map<Integer, Demande> demandes = new HashMap<>(); // id -> demande mémorisée
     private final Map<Integer, Long> liberees = new HashMap<>();    // id -> horloge dernière libération
+    private final Map<Integer, Long> sessions = new HashMap<>();
     private Demande maDemande;                                      // null = pas faim
     private boolean mange;                                          // [P5]
 
@@ -61,10 +63,42 @@ public class ProtocoleJetons {
         if (n < 2) {
             throw new IllegalStateException("Il faut au moins 2 philosophes");
         }
+    }
+    public void initialiser() {
+        long versionMax = 0, horlogeMax = 0;
+        boolean ailleurs = false;
+        for (int pair = 0; pair < n; pair++) {
+            if (pair == id) continue;
+            Optional<EtatJeton> e = pairs.interrogerJeton(pair, id);
+            if (e.isPresent()) {
+                versionMax = Math.max(versionMax, e.get().version());
+                horlogeMax = Math.max(horlogeMax, e.get().horloge());
+                ailleurs |= e.get().possede();
+            }
+        }
+        horloge.recevoir(horlogeMax);
+        synchronized (verrou) {
+            versions.merge(id, versionMax, Math::max);
+            if (!ailleurs) jetons.add(id);   // pas de jeton en double
+        }
+        log.info("P{} DEMARRE : jeton F{} {}", id, id, ailleurs ? "deja chez un pair" : "cree");
+    }
 
-        // Pi possède Fi au départ
-        jetons.add(id);
-        versions.put(id, 0L);
+    public EtatJeton etatJeton(int f) {
+        synchronized (verrou) {
+            return new EtatJeton(jetons.contains(f), versions.getOrDefault(f, 0L), horloge.valeur());
+        }
+    }
+
+    private boolean sessionAJour(Demande d) {   // un pair a redémarré -> on oublie son passé
+        long connue = sessions.getOrDefault(d.id(), -1L);
+        if (d.session() < connue) return false;
+        if (d.session() > connue) {
+            sessions.put(d.id(), d.session());
+            liberees.remove(d.id());
+            demandes.remove(d.id());
+        }
+        return true;
     }
 
     // ---------- règle d'attribution (point 7) ----------
@@ -85,7 +119,7 @@ public class ProtocoleJetons {
         int[] f = choisirFourchettes();
         Demande d;
         synchronized (verrou) {
-            d = new Demande(id, horloge.tick(), f[0], f[1]);
+            d = new Demande(id, session, horloge.tick(), f[0], f[1]);
             maDemande = d;
         }
         log.info("[H={}] P{} DEMANDE F{} F{}", d.horloge(), id, d.f1(), d.f2());
@@ -133,6 +167,7 @@ public class ProtocoleJetons {
     public void recevoirDemande(Demande d) {
         horloge.recevoir(d.horloge());
         synchronized (verrou) {
+            if (!sessionAJour(d)) return;
             Demande connue = demandes.get(d.id());
             boolean dejaLiberee = liberees.getOrDefault(d.id(), -1L) >= d.horloge();
             boolean doublon = connue != null && connue.horloge() >= d.horloge();
@@ -149,6 +184,7 @@ public class ProtocoleJetons {
     public void recevoirLiberation(Demande d) {
         horloge.recevoir(d.horloge());
         synchronized (verrou) {
+            if (!sessionAJour(d)) return;
             liberees.merge(d.id(), d.horloge(), Math::max);
             Demande connue = demandes.get(d.id());
             if (connue != null && connue.horloge() <= d.horloge()) {

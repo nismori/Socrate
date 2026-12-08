@@ -1,28 +1,24 @@
 package com.example.supervisor_service;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import java.util.Map;
 
 @RestController
+@RequestMapping("/fourchettes")
 public class SupervisorController {
-    private int nb_forks = 2;
+    private final Fourchettes fourchettes;
+    public SupervisorController(Fourchettes fourchettes) { this.fourchettes = fourchettes; }
 
-    @GetMapping("/take-fork")
-    public synchronized boolean takeFork() {
-        if (nb_forks > 0) {
-            nb_forks--;
-            return true; // Fork granted
-        }
-        return false; // No forks available
+    @GetMapping("/{f}/libre")          public boolean libre(@PathVariable int f)        { return fourchettes.estLibre(f); }
+    @PostMapping("/{f}/prendre")       public boolean prendre(@PathVariable int f)      { return fourchettes.prendreUne(f); }
+    @PostMapping("/{f}/liberer")       public void liberer(@PathVariable int f)         { fourchettes.liberer(f); }
+    @PostMapping("/paire/{i}/prendre") public boolean prendrePaire(@PathVariable int i) { return fourchettes.prendrePaire(i); }
+    @PostMapping("/paire/{i}/liberer") public void libererPaire(@PathVariable int i)    { fourchettes.libererPaire(i); }
+
+    @GetMapping
+    public Map<String, Object> etat() {
+        return Map.of("verrou", fourchettes.avecVerrou(),
+                "occupees", fourchettes.etat(),
+                "violations", fourchettes.violations());
     }
-
-    @PostMapping("/return-fork")
-    public synchronized void returnFork(@RequestBody int nb) {
-        System.out.println("=== RETURN FORK ENDPOINT WAS CALLED ===");
-        nb_forks += nb;
-    }
-
-
 }

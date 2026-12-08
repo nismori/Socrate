@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 // Envoi des messages HTTP aux autres philosophes
 @Component
@@ -70,6 +71,14 @@ public class PairsClient {
             } catch (RestClientException e) {
                 log.warn("P{} injoignable ({})", i, chemin);
             }
+        }
+    }
+    public Optional<EtatJeton> interrogerJeton(int pair, int fourchette) {
+        try {
+            return Optional.ofNullable(pairs.get(pair).get()
+                    .uri("/protocole/jeton/{f}", fourchette).retrieve().body(EtatJeton.class));
+        } catch (RestClientException e) {
+            return Optional.empty();
         }
     }
 }
