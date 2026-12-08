@@ -20,17 +20,22 @@ public class MoniteurClient {
 
     public MoniteurClient(HorlogeLogique horloge,
                           @Value("${monitor.url}") String monitorUrl,
-                          @Value("${philosophe.nom}") String nomPhilosophe, @Value("${supervisor.url}") String supervisorUrl) {
+                          @Value("${philosophe.nom}") String nomPhilosophe, @Value("${supervisor.url}") String supervisorUrl, @Value("${philosophe.mode}") String mode, @Value("${philosophe.id}") int id) {
         this.monitor = RestClient.create(monitorUrl);
         this.supervisor = RestClient.create(supervisorUrl);
         this.horloge = horloge;
         this.nomPhilosophe = nomPhilosophe;
-        try {
-            this.id = supervisor.post().uri("/register").retrieve().body(Integer.class);
-        } catch (RestClientException e) {
-            log.error("Erreur lors de l'enregistrement du philosophe", e);
-            throw new RuntimeException("Erreur lors de l'enregistrement du philosophe", e);
+        int temp_id = id;
+        if ("paire".equals(mode)) {
+            try {
+                temp_id = supervisor.post().uri("/register").retrieve().body(Integer.class);
+            } catch (RestClientException e) {
+                log.error("Erreur lors de l'enregistrement du philosophe", e);
+                throw new RuntimeException("Erreur lors de l'enregistrement du philosophe", e);
+            }
         }
+        this.id= temp_id;
+
     }
 
     public void signaler(TypeEvenement type) {
