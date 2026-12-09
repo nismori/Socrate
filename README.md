@@ -64,6 +64,9 @@ Chaque événement émis par un philosophe porte une **horloge logique locale**,
  
 ### Partie 3.3 : protocole distribué par jetons
 Voir la section suivante.
+
+### Partie 4 : Tests unitaires et tests d’intégration
+Voir le chapitre consacré.
  
 ## Le protocole distribué par jetons (partie 3.3)
  
@@ -103,39 +106,35 @@ Tous ces problèmes ont été diagnostiqués grâce aux logs (demande, envoie, r
  
 ## Installation et exécution
  
-> À compléter avec vos vraies commandes.
- 
-**Prérequis :** Java [version], [Maven / Gradle].
+**Prérequis :** Java 27, Maven.
  
 ```bash
 # Récupérer le dépôt
-git clone [url-du-depot]
-cd [nom-du-depot]
- 
-# Construire
-[commande de build]
- 
+git clone https://github.com/nismori/Socrate
+cd https://github.com/nismori/Socrate
+
 # Lancer le moniteur
-[commande]
+./mvnw -pl monitor-service spring-boot:run
  
-# Lancer N philosophes (exemple pour 4)
-[commande]
+# Lancer N philosophes
+./mvnw -pl philosopher-service spring-boot:run -Dspring-boot.run.arguments=--server.port=8082
+./mvnw -pl philosopher-service spring-boot:run -Dspring-boot.run.arguments=--server.port=8083
+./mvnw -pl philosopher-service spring-boot:run -Dspring-boot.run.arguments=--server.port=8084
+etc...
 ```
  
-Tableau de bord du moniteur : `[url]`
+Tableau de bord du moniteur : `localhost:8080`
  
-## Tests
- 
-> À compléter avec les tests réellement écrits.
+## Tests unitaires et tests d’intégration
  
 | Type | Contenu | Statut |
 |---|---|---|
-| Unitaires (JUnit 5, Mockito) | traitement des demandes horodatées, gestion des jetons, erreurs | [À compléter] |
-| Intégration | plusieurs philosophes, diffusion, transfert des jetons | [À compléter] |
-| Concurrence | une même fourchette jamais attribuée à deux philosophes | [À compléter] |
-| Résilience | délais, indisponibilités, relance d'un philosophe | [À compléter] |
+| Unitaires (JUnit 5, Mockito) | traitement des demandes horodatées, gestion des jetons, erreurs | Fonctionnel |
+| Intégration | plusieurs philosophes, diffusion, transfert des jetons | Non fait |
+| Concurrence | une même fourchette jamais attribuée à deux philosophes | Non fait |
+| Résilience | délais, indisponibilités, relance d'un philosophe | Non fait |
  
-Exécution : `[commande de test]`
+Exécution : `test -Dtest=SupervisorControllerTests -pl supervisor-service` : Pour les tests unitaires, avec un exécutable maven.
  
 ## Limites
  
@@ -149,8 +148,4 @@ Exécution : `[commande de test]`
 - Partie 4 : stratégie de tests complète et analyse des résultats
 - Partie 5 : architecture Master–Worker (calcul distribué sur un graphe)
 - Partie 6 : approche DevOps (Docker, Kafka, Kubernetes, CI/CD)
- 
-## Utilisation de l'IA
- 
-> À compléter honnêtement : ce qui a été fait avec l'aide d'un outil d'IA, et ce que le groupe a compris, justifié et validé lui-même.
  
