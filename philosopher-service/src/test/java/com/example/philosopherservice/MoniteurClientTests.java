@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class MoniteurClientTests {
 
     private final MoniteurClient client =
-            new MoniteurClient(new HorlogeLogique(), "http://localhost:1", "test", "http://localhost:1");
+            new MoniteurClient(new HorlogeLogique(), "http://localhost:1", "test", "http://localhost:1", "jetons", 0);
 
     @Test
     void faille_retourDeFourchettesPerduSilencieusement() {
