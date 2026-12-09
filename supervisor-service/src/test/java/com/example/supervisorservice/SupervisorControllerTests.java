@@ -8,20 +8,28 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+// Philosophe i : fourchettes i et (i+1) % N ; takeForks renvoie les fourchettes prises, ou une liste vide si refus
 class SupervisorControllerTests {
 
     @Test
     void registrationAddsOneForkAndReturnsSequentialIds() {
         SupervisorController supervisor = new SupervisorController();
 
+        assertEquals(0, supervisor.register());
         assertEquals(1, supervisor.register());
-        assertEquals(2, supervisor.register());
 
-        assertTrue(supervisor.takeForks(1));
-        assertFalse(supervisor.takeForks(2));
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
+        assertTrue(supervisor.takeForks(1).isEmpty());
+    }
+
+    @Test
+    void lonePhilosopherCannotEat() {
+        SupervisorController supervisor = new SupervisorController();
+        supervisor.register();
+
+        assertTrue(supervisor.takeForks(0).isEmpty());
     }
 
     @Test
@@ -30,9 +38,9 @@ class SupervisorControllerTests {
         supervisor.register();
         supervisor.register();
 
-        assertTrue(supervisor.takeForks(1));
-        assertFalse(supervisor.takeForks(1));
-        assertFalse(supervisor.takeForks(2));
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
+        assertTrue(supervisor.takeForks(0).isEmpty());
+        assertTrue(supervisor.takeForks(1).isEmpty());
     }
 
     @Test
@@ -41,10 +49,10 @@ class SupervisorControllerTests {
         supervisor.register();
         supervisor.register();
 
-        assertTrue(supervisor.takeForks(1));
-        supervisor.returnForks(1);
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
+        supervisor.returnForks(List.of(0, 1));
 
-        assertTrue(supervisor.takeForks(2));
+        assertEquals(List.of(1, 0), supervisor.takeForks(1));
     }
 
     @Test
@@ -53,11 +61,11 @@ class SupervisorControllerTests {
         supervisor.register();
         supervisor.register();
 
-        assertTrue(supervisor.takeForks(1));
-        supervisor.returnForks(1);
-        supervisor.returnForks(1);
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
+        supervisor.returnForks(List.of(0, 1));
+        supervisor.returnForks(List.of(0, 1));
 
-        assertTrue(supervisor.takeForks(1));
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
     }
 
     @Test
@@ -66,12 +74,12 @@ class SupervisorControllerTests {
         supervisor.register();
         supervisor.register();
 
-        assertFalse(supervisor.takeForks(0));
-        assertFalse(supervisor.takeForks(3));
-        supervisor.returnForks(0);
-        supervisor.returnForks(3);
+        assertTrue(supervisor.takeForks(-1).isEmpty());
+        assertTrue(supervisor.takeForks(2).isEmpty());
+        supervisor.returnForks(List.of(-1));
+        supervisor.returnForks(List.of(2));
 
-        assertTrue(supervisor.takeForks(1));
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
     }
 
     @Test
@@ -81,12 +89,12 @@ class SupervisorControllerTests {
         supervisor.register();
         supervisor.register();
 
-        assertTrue(supervisor.takeForks(3));
-        assertFalse(supervisor.takeForks(1));
-        assertFalse(supervisor.takeForks(2));
+        assertEquals(List.of(2, 0), supervisor.takeForks(2));
+        assertTrue(supervisor.takeForks(0).isEmpty());
+        assertTrue(supervisor.takeForks(1).isEmpty());
 
-        supervisor.returnForks(3);
-        assertTrue(supervisor.takeForks(1));
+        supervisor.returnForks(List.of(2, 0));
+        assertEquals(List.of(0, 1), supervisor.takeForks(0));
     }
 
     @Test
@@ -100,7 +108,7 @@ class SupervisorControllerTests {
         List<Thread> threads = new ArrayList<>();
 
         for (int i = 0; i < 100; i++) {
-            int philosopherId = i % 2 + 1;
+            int philosopherId = i % 2;
             Thread thread = new Thread(() -> {
                 try {
                     start.await();
@@ -108,7 +116,7 @@ class SupervisorControllerTests {
                     Thread.currentThread().interrupt();
                     return;
                 }
-                if (supervisor.takeForks(philosopherId)) {
+                if (!supervisor.takeForks(philosopherId).isEmpty()) {
                     granted.incrementAndGet();
                 }
             });

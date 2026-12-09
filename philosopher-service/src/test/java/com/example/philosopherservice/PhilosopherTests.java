@@ -46,8 +46,9 @@ class PhilosopherTests {
         protocoleJetons.recevoirDemande(new Demande(2, 1, 5, 0, 2)); // Philosophe 2, horloge 5
         protocoleJetons.liberer();
 
-        verify(pairs).envoyerJeton(eq(2), argThat(jeton -> jeton.fourchette() == 0));
-        verify(pairs, never()).envoyerJeton(eq(1), any());
+        // envois faits en arrière-plan : timeout attend l'appel (1 s max), after attend avant de vérifier
+        verify(pairs, timeout(1000)).envoyerJeton(eq(2), argThat(jeton -> jeton.fourchette() == 0));
+        verify(pairs, after(100).never()).envoyerJeton(eq(1), any());
     }
 
     @Test
@@ -59,7 +60,7 @@ class PhilosopherTests {
         protocoleJetons.recevoirJeton(f1); // Philosophe 0 ne peut pas accepter f1 car il n'a pas la bonne version (3)
 
         assertFalse(protocoleJetons.etatJeton(1).possede());
-        verify(pairs, times(1)).envoyerJeton(eq(2), argThat(jeton -> jeton.fourchette() == 1)); // Jeton 1 n'a jamais été accepté
+        verify(pairs, after(200).times(1)).envoyerJeton(eq(2), argThat(jeton -> jeton.fourchette() == 1)); // Jeton 1 n'a jamais été accepté
     }
 
     @Test
@@ -78,24 +79,26 @@ class PhilosopherTests {
         protocoleJetons.demander(0, 1);
         protocoleJetons.attendreFourchettes();
         protocoleJetons.recevoirDemande(new Demande(1, 1, 0, 0, 1));
-        verify(pairs, never()).envoyerJeton(anyInt(), any()); // Pas d'envoi ; Philosophe 0 mange
+        verify(pairs, after(100).never()).envoyerJeton(anyInt(), any()); // Pas d'envoi ; Philosophe 0 mange
         protocoleJetons.liberer();
 
-        verify(pairs).diffuserLiberation(argThat(demande -> demande.id() == 0));
-        verify(pairs).envoyerJeton(eq(1), argThat(jeton -> jeton.fourchette() == 0));
-        verify(pairs).envoyerJeton(eq(1), argThat(jeton -> jeton.fourchette() == 1));
+        verify(pairs, timeout(1000)).diffuserLiberation(argThat(demande -> demande.id() == 0));
+        verify(pairs, timeout(1000)).envoyerJeton(eq(1), argThat(jeton -> jeton.fourchette() == 0));
+        verify(pairs, timeout(1000)).envoyerJeton(eq(1), argThat(jeton -> jeton.fourchette() == 1));
     }
 
     @Test
-    void testEchecEnvoiJetonRetransmis() {
+    void testEchecEnvoiJetonRetransmis() throws InterruptedException {
         doThrow(new RestClientException("P1 injoignable"))
                 .doNothing()
                 .when(pairs).envoyerJeton(anyInt(), any());
         protocoleJetons.recevoirDemande(new Demande(1, 1, 5, 0, 1));
+        verify(pairs, timeout(1000)).envoyerJeton(eq(1), any()); // attend le 1er envoi (en échec), fait en arrière-plan
+        Thread.sleep(100); // laisse le temps au jeton d'être mis en file d'attente
         protocoleJetons.retransmettreJetons();
 
         ArgumentCaptor<Jeton> envois = ArgumentCaptor.forClass(Jeton.class); // Contiendra les deux envois (échec et réussite)
-        verify(pairs, times(2)).envoyerJeton(eq(1), envois.capture()); // envois.capture() <=> any(). Peu importe ce qui a été envoyé, il est enregistré dans la variable envois
+        verify(pairs, timeout(1000).times(2)).envoyerJeton(eq(1), envois.capture()); // envois.capture() <=> any(). Peu importe ce qui a été envoyé, il est enregistré dans la variable envois
         assertEquals(envois.getAllValues().get(0), envois.getAllValues().get(1));
     }
 }
