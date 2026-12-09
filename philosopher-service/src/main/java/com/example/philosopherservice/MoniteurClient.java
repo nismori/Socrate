@@ -3,9 +3,12 @@ package com.example.philosopherservice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import java.util.List;
 
 @Component
 public class MoniteurClient {
@@ -17,6 +20,8 @@ public class MoniteurClient {
     private final String nomPhilosophe;
     private final RestClient supervisor;
     private final int id;
+    private List<Integer> forks = List.of();
+
 
     public MoniteurClient(HorlogeLogique horloge,
                           @Value("${monitor.url}") String monitorUrl,
@@ -50,15 +55,20 @@ public class MoniteurClient {
     public boolean prendreFourchette() {
         try {
             System.out.println("Philosopher " + id + " is trying to take forks...");
-            return Boolean.TRUE.equals(supervisor.post()
+
+            forks = supervisor.post()
                     .uri(uriBuilder -> uriBuilder
                             .path("/take-forks")
                             .queryParam("philosopher_id", id)
                             .build())
                     .retrieve()
-                    .body(Boolean.class));
+                    .body(new ParameterizedTypeReference<List<Integer>>() {});
+
+            return !forks.isEmpty();
+
         } catch (RestClientException e) {
-            log.warn("Superviseur injoignable (take-fork)", e);
+            log.warn("Superviseur injoignable (take-forks)", e);
+            forks = List.of();
             return false;
         }
     }
@@ -69,7 +79,7 @@ public class MoniteurClient {
             supervisor.post()
                     .uri(uriBuilder -> uriBuilder
                             .path("/return-forks")
-                            .queryParam("philosopher_id", id)
+                            .queryParam("list_of_forks", forks)
                             .build())
                     .retrieve()
                     .toBodilessEntity();

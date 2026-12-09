@@ -26,7 +26,7 @@ public class PairsClient {
     private final SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
 
     public PairsClient(@Value("${philosophe.id}") int id,
-                       @Value("${philosophe.pairs}") List<String> urls,
+                       @Value("${philosophe.pairs:}") List<String> urls,
                        @Value("${philosophe.timeout-ms:2000}") long timeoutMs) {
         this.id = id;
 
@@ -35,6 +35,7 @@ public class PairsClient {
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
 
         for (String url : urls) {
+            if (url.isBlank()) continue;
             pairs.add(RestClient.builder().baseUrl(url.trim()).requestFactory(factory).build());
         }
         while (pairs.size() <= id) { pairs.add(client(pairs.size())); }

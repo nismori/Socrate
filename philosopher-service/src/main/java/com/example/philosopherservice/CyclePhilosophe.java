@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -97,9 +99,8 @@ public class CyclePhilosophe {
                     }
                 }
             }
-            default -> { protocole.demander(); protocole.attendreFourchettes(); } // partie 3.3
-        }
-    }
+            default -> { while (pairs.nombre() < 2) Thread.sleep(ATTENTE_REESSAI_MS); protocole.demander(); protocole.attendreFourchettes(); } // partie 3.3
+        }    }
 
     // partie 2 : 1) demander si libre, 2) si oui, demander la fourchette
     private void prendreNaif(int f) throws InterruptedException {
